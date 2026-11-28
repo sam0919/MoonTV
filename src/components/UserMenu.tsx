@@ -50,7 +50,7 @@ export const UserMenu: React.FC = () => {
   const [doubanProxyUrl, setDoubanProxyUrl] = useState('');
 
   const [doubanDataSource, setDoubanDataSource] = useState('direct');
-  const [doubanImageProxyType, setDoubanImageProxyType] = useState('direct');
+  const [doubanImageProxyType, setDoubanImageProxyType] = useState('server');
   const [doubanImageProxyUrl, setDoubanImageProxyUrl] = useState('');
   const [isDoubanDropdownOpen, setIsDoubanDropdownOpen] = useState(false);
   const [isDoubanImageProxyDropdownOpen, setIsDoubanImageProxyDropdownOpen] =
@@ -71,6 +71,7 @@ export const UserMenu: React.FC = () => {
   const [enablePreferBestSource, setEnablePreferBestSource] = useState(false);
   const [preferredDanmakuPlatform, setPreferredDanmakuPlatform] =
     useState('bilibili1');
+  const [danmakuApiBaseUrl, setDanmakuApiBaseUrl] = useState('');
   const [isDanmakuPlatformDropdownOpen, setIsDanmakuPlatformDropdownOpen] =
     useState(false);
 
@@ -101,8 +102,8 @@ export const UserMenu: React.FC = () => {
 
   // 豆瓣图片代理选项
   const doubanImageProxyTypeOptions = [
+    { value: 'server', label: '服务器代理（推荐，由服务器代理请求豆瓣）' },
     { value: 'direct', label: '直连（浏览器直接请求豆瓣）' },
-    { value: 'server', label: '服务器代理（由服务器代理请求豆瓣）' },
     { value: 'img3', label: '豆瓣精品 CDN（阿里云）' },
     {
       value: 'cmliussss-cdn-tencent',
@@ -213,7 +214,7 @@ export const UserMenu: React.FC = () => {
         'doubanImageProxyType'
       );
       const defaultDoubanImageProxyType =
-        (window as any).RUNTIME_CONFIG?.DOUBAN_IMAGE_PROXY_TYPE || 'direct';
+        (window as any).RUNTIME_CONFIG?.DOUBAN_IMAGE_PROXY_TYPE || 'server';
       if (savedDoubanImageProxyType !== null) {
         setDoubanImageProxyType(savedDoubanImageProxyType);
       } else if (defaultDoubanImageProxyType) {
@@ -255,6 +256,11 @@ export const UserMenu: React.FC = () => {
       );
       if (savedPreferredPlatform) {
         setPreferredDanmakuPlatform(savedPreferredPlatform);
+      }
+
+      const savedDanmakuApiBaseUrl = localStorage.getItem('danmakuApiBaseUrl');
+      if (savedDanmakuApiBaseUrl !== null) {
+        setDanmakuApiBaseUrl(savedDanmakuApiBaseUrl);
       }
     }
   }, []);
@@ -432,6 +438,17 @@ export const UserMenu: React.FC = () => {
     localStorage.setItem('preferredDanmakuPlatform', value);
   };
 
+  const handleDanmakuApiBaseUrlChange = (value: string) => {
+    setDanmakuApiBaseUrl(value);
+    if (typeof window !== 'undefined') {
+      if (value.trim()) {
+        localStorage.setItem('danmakuApiBaseUrl', value);
+      } else {
+        localStorage.removeItem('danmakuApiBaseUrl');
+      }
+    }
+  };
+
   const handleAggregateToggle = (value: boolean) => {
     setDefaultAggregateSearch(value);
     if (typeof window !== 'undefined') {
@@ -521,7 +538,7 @@ export const UserMenu: React.FC = () => {
     const defaultDoubanProxy =
       (window as any).RUNTIME_CONFIG?.DOUBAN_PROXY || '';
     const defaultDoubanImageProxyType =
-      (window as any).RUNTIME_CONFIG?.DOUBAN_IMAGE_PROXY_TYPE || 'direct';
+      (window as any).RUNTIME_CONFIG?.DOUBAN_IMAGE_PROXY_TYPE || 'server';
     const defaultDoubanImageProxyUrl =
       (window as any).RUNTIME_CONFIG?.DOUBAN_IMAGE_PROXY || '';
 
@@ -539,6 +556,7 @@ export const UserMenu: React.FC = () => {
     setEnablePreferBestSource(false);
     setAutoDanmakuEnabled(false);
     setPreferredDanmakuPlatform('bilibili1');
+    setDanmakuApiBaseUrl('');
     setDanmakuRetryCount(3); // 新增：重置弹幕自动尝试次数为3
 
     if (typeof window !== 'undefined') {
@@ -554,6 +572,7 @@ export const UserMenu: React.FC = () => {
       localStorage.setItem('enablePreferBestSource', JSON.stringify(false));
       localStorage.setItem('autoDanmakuEnabled', JSON.stringify(false));
       localStorage.setItem('preferredDanmakuPlatform', 'bilibili1');
+      localStorage.removeItem('danmakuApiBaseUrl');
       localStorage.setItem('danmakuRetryCount', '3'); // 新增：重置本地弹幕自动尝试次数为3
     }
   };
@@ -1138,6 +1157,25 @@ export const UserMenu: React.FC = () => {
             <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
               自动匹配弹幕时优先使用此平台
             </p>
+          </div>
+
+          {/* 弹幕接口地址（可选） */}
+          <div className='mt-3 space-y-2'>
+            <div>
+              <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                弹幕接口地址（可选）
+              </h4>
+              <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                留空则使用内置多平台弹幕源，也可填写自建 danmu_api 地址
+              </p>
+            </div>
+            <input
+              type='text'
+              className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400'
+              placeholder='例如: https://danmu.example.com'
+              value={danmakuApiBaseUrl}
+              onChange={(e) => handleDanmakuApiBaseUrlChange(e.target.value)}
+            />
           </div>
 
           {/* 分割线 */}

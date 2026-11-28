@@ -9,17 +9,64 @@ export type DanmakuFormat = 'json' | 'xml';
 
 /**
  * 获取弹幕 API 基础 URL
- * 从环境变量或配置中获取，默认为空（使用相对路径）
+ * 从 localStorage、运行时配置或环境变量中获取，并统一去除末尾斜杠；
+ * 留空时默认走站内 `/api/v2` 内置弹幕服务。
  */
-function getDanmakuApiBaseUrl(): string {
+export function getDanmakuApiBaseUrl(): string {
   if (typeof window === 'undefined') return '';
 
-  const baseUrl =
+  const localUrl = localStorage.getItem('danmakuApiBaseUrl');
+  const rawBaseUrl =
+    (localUrl && localUrl.trim()) ||
     (window as any).RUNTIME_CONFIG?.DANMU_API_BASE_URL ||
     process.env.NEXT_PUBLIC_DANMU_API_BASE_URL ||
     '';
 
-  return baseUrl;
+  return String(rawBaseUrl).trim().replace(/\/+$/, '');
+}
+
+function isLocalOrPrivateBaseUrl(baseUrl: string): boolean {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function fetchDanmakuEndpoint(
+  pathWithQuery: string,
+  init?: RequestInit
+): Promise<Response> {
+  const baseUrl = getDanmakuApiBaseUrl();
+  if (!baseUrl) {
+    return fetch(pathWithQuery, init);
+  }
+
+  if (isLocalOrPrivateBaseUrl(baseUrl)) {
+    return fetch(`${baseUrl}${pathWithQuery}`, init);
+  }
+
+  // 公网自定义地址优先通过同源后端代理转发，避免浏览器 CORS 或 Mixed Content 拦截
+  const sep = pathWithQuery.includes('?') ? '&' : '?';
+  const proxyUrl = `${pathWithQuery}${sep}api=${encodeURIComponent(baseUrl)}`;
+  try {
+    const proxyRes = await fetch(proxyUrl, init);
+    if (proxyRes.ok) return proxyRes;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+  }
+
+  return fetch(`${baseUrl}${pathWithQuery}`, init);
 }
 
 /**
@@ -134,12 +181,12 @@ export async function getDanmakuByCommentId(
     throw new Error('评论 ID 不能为空');
   }
 
-  const baseUrl = getDanmakuApiBaseUrl();
   const danmakuFormat = getDanmakuFormat(format);
-  const url = `${baseUrl}/api/v2/comment/${commentId}?format=${danmakuFormat}`;
 
   try {
-    const response = await fetch(url);
+    const response = await fetchDanmakuEndpoint(
+      `/api/v2/comment/${encodeURIComponent(commentId)}?format=${danmakuFormat}`
+    );
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
@@ -187,12 +234,12 @@ export interface EpisodeSearchResult {
   success: boolean;
   errorMessage: string;
   animes: Array<{
-    animeId: number;
+    animeId: number | string;
     animeTitle: string;
     type: string;
     typeDescription: string;
     episodes: Array<{
-      episodeId: number;
+      episodeId: number | string;
       episodeTitle: string;
     }>;
   }>;
@@ -202,13 +249,13 @@ export interface EpisodeSearchResult {
  * 动漫选项（用于用户选择）
  */
 export interface AnimeOption {
-  animeId: number;
+  animeId: number | string;
   animeTitle: string;
   type: string;
   typeDescription: string;
   episodeCount: number;
   episodes: Array<{
-    episodeId: number;
+    episodeId: number | string;
     episodeTitle: string;
   }>;
 }
@@ -245,13 +292,10 @@ export async function searchAnime(
     throw new Error('搜索关键字不能为空');
   }
 
-  const baseUrl = getDanmakuApiBaseUrl();
-  const url = `${baseUrl}/api/v2/search/anime?keyword=${encodeURIComponent(
-    keyword
-  )}`;
-
   try {
-    const response = await fetch(url);
+    const response = await fetchDanmakuEndpoint(
+      `/api/v2/search/anime?keyword=${encodeURIComponent(keyword)}`
+    );
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
@@ -276,10 +320,8 @@ export async function matchAnime(fileName: string, signal?: AbortSignal) {
     throw new Error('fileName 不能为空');
   }
 
-  const baseUrl = getDanmakuApiBaseUrl();
-
   try {
-    const response = await fetch(`${baseUrl}/api/v2/match`, {
+    const response = await fetchDanmakuEndpoint('/api/v2/match', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -314,13 +356,10 @@ export async function searchEpisodes(
     throw new Error('搜索关键字不能为空');
   }
 
-  const baseUrl = getDanmakuApiBaseUrl();
-  const url = `${baseUrl}/api/v2/search/episodes?anime=${encodeURIComponent(
-    animeTitle
-  )}`;
-
   try {
-    const response = await fetch(url);
+    const response = await fetchDanmakuEndpoint(
+      `/api/v2/search/episodes?anime=${encodeURIComponent(animeTitle)}`
+    );
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
@@ -359,11 +398,8 @@ export async function getBangumiDetail(
     throw new Error('动漫 ID 不能为空');
   }
 
-  const baseUrl = getDanmakuApiBaseUrl();
-  const url = `${baseUrl}/api/v2/bangumi/${animeId}`;
-
   try {
-    const response = await fetch(url);
+    const response = await fetchDanmakuEndpoint(`/api/v2/bangumi/${animeId}`);
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
@@ -562,6 +598,14 @@ export async function getDanmakuBySelectedAnime(
   }
 
   const baseUrl = getDanmakuApiBaseUrl();
-  const url = `${baseUrl}/api/v2/comment/${targetEpisode.episodeId.toString()}?format=${danmakuFormat}`;
-  return url;
+  const encodedEpisodeId = encodeURIComponent(String(targetEpisode.episodeId));
+  if (!baseUrl) {
+    return `/api/v2/comment/${encodedEpisodeId}?format=${danmakuFormat}`;
+  }
+  if (isLocalOrPrivateBaseUrl(baseUrl)) {
+    return `${baseUrl}/api/v2/comment/${encodedEpisodeId}?format=${danmakuFormat}`;
+  }
+  return `/api/v2/comment/${encodedEpisodeId}?format=${danmakuFormat}&api=${encodeURIComponent(
+    baseUrl
+  )}`;
 }

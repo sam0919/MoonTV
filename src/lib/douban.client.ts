@@ -506,6 +506,23 @@ export async function getDoubanCollection(
 ): Promise<DoubanResult> {
   const { proxyType, proxyUrl } = getDoubanProxyConfig();
 
+  if (
+    proxyType === 'direct' ||
+    !['cors-proxy-zwei', 'cmliussss-cdn-tencent', 'cmliussss-cdn-ali', 'custom'].includes(
+      proxyType
+    )
+  ) {
+    const response = await fetch(
+      `/api/douban/collection?id=${encodeURIComponent(
+        collectionId
+      )}&start=${pageStart}&limit=${pageLimit}`
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+    return response.json();
+  }
+
   const useTencentCDN = proxyType === 'cmliussss-cdn-tencent';
   const useAliCDN = proxyType === 'cmliussss-cdn-ali';
   const baseUrl = useTencentCDN
