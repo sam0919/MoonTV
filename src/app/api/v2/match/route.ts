@@ -8,6 +8,13 @@ import {
 
 export const runtime = 'edge';
 
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+  'Netlify-Vary': 'query',
+};
+
 export async function POST(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const customApi = searchParams.get('api');
@@ -18,7 +25,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json(
       { errorCode: 400, success: false, errorMessage: '无效的请求体', matches: [] },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -26,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (!fileName) {
     return NextResponse.json(
       { errorCode: 400, success: false, errorMessage: 'fileName 不能为空', matches: [] },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -43,19 +50,22 @@ export async function POST(request: NextRequest) {
     );
     if (proxied) {
       const data = await proxied.json();
-      return NextResponse.json(data);
+      return NextResponse.json(data, { headers: NO_STORE_HEADERS });
     }
   }
 
   try {
     const matches = await matchBuiltInEpisode(fileName);
-    return NextResponse.json({
-      errorCode: 0,
-      success: true,
-      errorMessage: '',
-      isMatched: matches.length > 0,
-      matches,
-    });
+    return NextResponse.json(
+      {
+        errorCode: 0,
+        success: true,
+        errorMessage: '',
+        isMatched: matches.length > 0,
+        matches,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (error) {
     return NextResponse.json(
       {
@@ -65,7 +75,7 @@ export async function POST(request: NextRequest) {
         isMatched: false,
         matches: [],
       },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
