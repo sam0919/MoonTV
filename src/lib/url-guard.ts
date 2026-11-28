@@ -133,11 +133,12 @@ export function validateMediaUrl(
 /** Validate each redirect target before sending another upstream request. */
 export async function fetchMediaUrl(
   raw: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  extraAllowHosts?: Iterable<string>
 ): Promise<Response> {
   let url = raw;
   for (let redirects = 0; redirects <= 5; redirects += 1) {
-    const guard = validateMediaUrl(url);
+    const guard = validateMediaUrl(url, extraAllowHosts);
     if (!guard.ok) throw new Error(guard.reason || 'Media URL blocked');
     const response = await fetch(url, { ...options, redirect: 'manual' });
     if (![301, 302, 303, 307, 308].includes(response.status)) return response;

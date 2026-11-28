@@ -13,20 +13,31 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Missing image URL' }, { status: 400 });
   }
 
-  const guard = validateMediaUrl(imageUrl);
+  const extraAllowHosts = process.env.M3U8_PROXY_ALLOW_HOSTS?.trim()
+    ? ['*.doubanio.com', '*.bgm.tv']
+    : undefined;
+
+  const guard = validateMediaUrl(imageUrl, extraAllowHosts);
   if (!guard.ok) {
     return NextResponse.json({ error: guard.reason }, { status: 403 });
   }
 
   try {
-    const imageResponse = await fetchMediaUrl(imageUrl, {
-      signal: request.signal,
-      headers: {
-        Referer: 'https://movie.douban.com/',
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+    const imageResponse = await fetchMediaUrl(
+      imageUrl,
+      {
+        signal: request.signal,
+        headers: {
+          Accept:
+            request.headers.get('accept') ||
+            'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+          Referer: 'https://movie.douban.com/',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+        },
       },
-    });
+      extraAllowHosts
+    );
 
     if (!imageResponse.ok) {
       return NextResponse.json(

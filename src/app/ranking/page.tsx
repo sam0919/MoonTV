@@ -28,6 +28,7 @@ function RankingClient() {
   const [activeId, setActiveId] = useState<DoubanCollectionId>('movie_top250');
   const [data, setData] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -35,6 +36,7 @@ function RankingClient() {
 
   const loadInitial = useCallback(async (id: DoubanCollectionId) => {
     setLoading(true);
+    setError(null);
     setData([]);
     setCurrentPage(0);
     setHasMore(true);
@@ -43,9 +45,13 @@ function RankingClient() {
       if (result.code === 200) {
         setData(result.list);
         setHasMore(result.list.length !== 0);
+      } else {
+        throw new Error(result.message || '获取榜单失败');
       }
     } catch (err) {
       console.error('获取榜单失败', err);
+      setHasMore(false);
+      setError('加载榜单失败，请稍后重试');
     } finally {
       setLoading(false);
     }
@@ -69,9 +75,12 @@ function RankingClient() {
         if (result.code === 200) {
           setData((prev) => [...prev, ...result.list]);
           setHasMore(result.list.length !== 0);
+        } else {
+          setHasMore(false);
         }
       } catch (err) {
         console.error('加载更多失败', err);
+        setHasMore(false);
       } finally {
         setIsLoadingMore(false);
       }
@@ -161,6 +170,29 @@ function RankingClient() {
                 </div>
               )}
             </div>
+          )}
+
+          {!loading && error && (
+            <div className='py-12 text-center'>
+              <p className='mb-4 text-sm text-red-500 dark:text-red-400'>
+                {error}
+              </p>
+              <button
+                type='button'
+                onClick={() => void loadInitial(activeId)}
+                className='rounded-lg bg-green-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-600'
+              >
+                重试
+              </button>
+            </div>
+          )}
+
+          {!hasMore && !error && data.length > 0 && (
+            <div className='py-8 text-center text-gray-500'>已加载全部内容</div>
+          )}
+
+          {!loading && !error && data.length === 0 && (
+            <div className='py-8 text-center text-gray-500'>暂无相关内容</div>
           )}
         </div>
       </div>

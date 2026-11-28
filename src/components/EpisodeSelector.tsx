@@ -653,6 +653,19 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               className='w-full h-full object-cover'
                               onError={(e) => {
                                 const target = e.target as HTMLImageElement;
+                                const trimmedPoster =
+                                  source.poster?.trim() || '';
+                                if (
+                                  /^https?:\/\//i.test(trimmedPoster) &&
+                                  !target.dataset.proxied &&
+                                  !target.src.includes('/api/image-proxy')
+                                ) {
+                                  target.dataset.proxied = 'true';
+                                  target.src = `/api/image-proxy?url=${encodeURIComponent(
+                                    trimmedPoster
+                                  )}`;
+                                  return;
+                                }
                                 target.style.display = 'none';
                               }}
                             />

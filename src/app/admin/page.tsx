@@ -2223,7 +2223,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
     SiteInterfaceCacheTime: 7200,
     DoubanProxyType: 'direct',
     DoubanProxy: '',
-    DoubanImageProxyType: 'direct',
+    DoubanImageProxyType: 'server',
     DoubanImageProxy: '',
     BangumiProxy: '',
     BangumiImageProxy: '',
@@ -2263,8 +2263,8 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
 
   // 豆瓣图片代理选项
   const doubanImageProxyTypeOptions = [
+    { value: 'server', label: '服务器代理（推荐，由服务器代理请求豆瓣）' },
     { value: 'direct', label: '直连（浏览器直接请求豆瓣）' },
-    { value: 'server', label: '服务器代理（由服务器代理请求豆瓣）' },
     { value: 'img3', label: '豆瓣精品 CDN（阿里云）' },
     {
       value: 'cmliussss-cdn-tencent',
@@ -2314,7 +2314,7 @@ const SiteConfigComponent = ({ config }: { config: AdminConfig | null }) => {
         DoubanProxyType: config.SiteConfig.DoubanProxyType || 'direct',
         DoubanProxy: config.SiteConfig.DoubanProxy || '',
         DoubanImageProxyType:
-          config.SiteConfig.DoubanImageProxyType || 'direct',
+          config.SiteConfig.DoubanImageProxyType || 'server',
         DoubanImageProxy: config.SiteConfig.DoubanImageProxy || '',
         BangumiProxy: config.SiteConfig.BangumiProxy || '',
         BangumiImageProxy:

@@ -527,10 +527,25 @@ export default function VideoCard({
           onLoad={() => setIsLoading(true)}
           onError={(e) => {
             const img = e.target as HTMLImageElement;
+            const trimmedPoster = actualPoster?.trim() || '';
+            const isExternalHttpUrl = /^https?:\/\//i.test(trimmedPoster);
+            if (
+              isExternalHttpUrl &&
+              !img.dataset.proxied &&
+              !img.src.includes('/api/image-proxy')
+            ) {
+              img.dataset.proxied = 'true';
+              img.src = `/api/image-proxy?url=${encodeURIComponent(
+                trimmedPoster
+              )}`;
+              return;
+            }
             if (!img.dataset.retried) {
               img.dataset.retried = 'true';
               setTimeout(() => {
-                img.src = processImageUrl(actualPoster);
+                img.src = img.dataset.proxied
+                  ? `/api/image-proxy?url=${encodeURIComponent(trimmedPoster)}`
+                  : processImageUrl(actualPoster);
               }, 2000);
             }
           }}
