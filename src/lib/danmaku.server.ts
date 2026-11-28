@@ -43,13 +43,6 @@ const DEFAULT_HEADERS: Record<string, string> = {
   Accept: 'application/json, text/plain, */*',
 };
 
-const PLATFORM_LABELS: Record<string, string> = {
-  qiyi: '爱奇艺',
-  bilibili1: '哔哩哔哩',
-  qq: '腾讯视频',
-  imgo: '芒果TV',
-};
-
 function stripHtmlTags(text: string): string {
   return text.replace(/<[^>]+>/g, '').trim();
 }
@@ -415,8 +408,9 @@ async function searchBilibili(keyword: string): Promise<ServerDanmakuAnime[]> {
             }>;
           };
         };
-        if (json?.code !== 0 || !Array.isArray(json?.data?.result)) continue;
-        for (const item of json.data.result) {
+        const resultItems = json?.data?.result;
+        if (json?.code !== 0 || !Array.isArray(resultItems)) continue;
+        for (const item of resultItems) {
           if (!item.season_id || seenSeasons.has(item.season_id)) continue;
           seenSeasons.add(item.season_id);
           seasonItems.push({
@@ -451,9 +445,10 @@ async function searchBilibili(keyword: string): Promise<ServerDanmakuAnime[]> {
               }>;
             };
           };
-          if (detailJson?.code !== 0 || !detailJson?.result?.episodes) return null;
+          const detailResult = detailJson?.result;
+          if (detailJson?.code !== 0 || !detailResult?.episodes) return null;
 
-          const episodes: ServerDanmakuEpisode[] = detailJson.result.episodes
+          const episodes: ServerDanmakuEpisode[] = detailResult.episodes
             .filter((ep) => ep.cid && ep.badge !== '预告')
             .map((ep, idx) => {
               const titlePart = ep.title ? `第${ep.title}集` : `第${idx + 1}集`;
@@ -470,7 +465,7 @@ async function searchBilibili(keyword: string): Promise<ServerDanmakuAnime[]> {
 
           return {
             animeId: `bili_ss_${s.seasonId}`,
-            animeTitle: `${detailJson.result.title || s.title} [哔哩哔哩]`,
+            animeTitle: `${detailResult.title || s.title} [哔哩哔哩]`,
             type: 'bilibili1',
             typeDescription: `哔哩哔哩 · ${s.typeName}`,
             episodeCount: episodes.length,
