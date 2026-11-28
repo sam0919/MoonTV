@@ -39,27 +39,34 @@ export default function DanmakuSelector({
   const [hasManualSearched, setHasManualSearched] = useState(false); // 是否已经手动搜索过
   const [hasSearched, setHasSearched] = useState(false); // 是否已经执行过任何搜索
   const lastAutoSearchTitleRef = useRef<string>(''); // 记录上次自动搜索的标题
+  const searchSeqRef = useRef(0); // 防止旧请求结果覆盖新视频搜索结果
 
   // 执行搜索的函数
   const performSearch = async (keyword: string, isManual = false) => {
     if (!keyword.trim()) return;
+    const seq = ++searchSeqRef.current;
 
     try {
       setLoading(true);
       setError(null);
+      setAnimeOptions([]);
       const options = await searchEpisodes(keyword.trim());
+      if (seq !== searchSeqRef.current) return;
       setAnimeOptions(options);
       setHasSearched(true);
       if (isManual) {
         setHasManualSearched(true);
       }
     } catch (err) {
+      if (seq !== searchSeqRef.current) return;
       // eslint-disable-next-line no-console
       console.error('搜索弹幕选项失败:', err);
       setError(err instanceof Error ? err.message : '搜索失败');
       setHasSearched(true); // 即使失败也标记为已搜索
     } finally {
-      setLoading(false);
+      if (seq === searchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -67,11 +74,16 @@ export default function DanmakuSelector({
   useEffect(() => {
     if (videoTitle && videoTitle !== lastAutoSearchTitleRef.current) {
       lastAutoSearchTitleRef.current = videoTitle;
+      searchSeqRef.current += 1;
+      setAnimeOptions([]);
+      setSelectedAnime(null);
+      setSelectedEpisode(currentEpisode || null);
+      setError(null);
       setHasManualSearched(false);
       setHasSearched(false); // 重置搜索状态
       setSearchKeyword(''); // 清空搜索框
     }
-  }, [videoTitle]);
+  }, [videoTitle, currentEpisode]);
 
   // 当弹幕选择器变为可见时，执行自动搜索（如果尚未手动搜索）
   useEffect(() => {

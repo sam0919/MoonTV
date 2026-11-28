@@ -294,7 +294,8 @@ export async function searchAnime(
 
   try {
     const response = await fetchDanmakuEndpoint(
-      `/api/v2/search/anime?keyword=${encodeURIComponent(keyword)}`
+      `/api/v2/search/anime?keyword=${encodeURIComponent(keyword)}`,
+      { cache: 'no-store' }
     );
 
     if (!response.ok) {
@@ -358,7 +359,8 @@ export async function searchEpisodes(
 
   try {
     const response = await fetchDanmakuEndpoint(
-      `/api/v2/search/episodes?anime=${encodeURIComponent(animeTitle)}`
+      `/api/v2/search/episodes?anime=${encodeURIComponent(animeTitle)}`,
+      { cache: 'no-store' }
     );
 
     if (!response.ok) {

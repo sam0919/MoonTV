@@ -8,6 +8,13 @@ import {
 
 export const runtime = 'edge';
 
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+  'Netlify-Vary': 'query',
+};
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const anime = searchParams.get('anime')?.trim() || '';
@@ -17,7 +24,7 @@ export async function GET(request: NextRequest) {
   if (!anime) {
     return NextResponse.json(
       { errorCode: 400, success: false, errorMessage: '缺少 anime 参数', animes: [] },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -31,7 +38,7 @@ export async function GET(request: NextRequest) {
     );
     if (proxied) {
       const data = await proxied.json();
-      return NextResponse.json(data);
+      return NextResponse.json(data, { headers: NO_STORE_HEADERS });
     }
   }
 
@@ -44,11 +51,7 @@ export async function GET(request: NextRequest) {
         errorMessage: '',
         animes,
       },
-      {
-        headers: {
-          'Cache-Control': 'public, max-age=300',
-        },
-      }
+      { headers: NO_STORE_HEADERS }
     );
   } catch (error) {
     return NextResponse.json(
@@ -58,7 +61,7 @@ export async function GET(request: NextRequest) {
         errorMessage: (error as Error).message || '搜索弹幕源失败',
         animes: [],
       },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
